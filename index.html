@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>现代教育技术 - AI 教学助手</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            height: 90vh;
+            max-height: 750px;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left h1 { font-size: 1.2em; font-weight: 600; }
+        .header-left p { font-size: 0.78em; opacity: 0.85; margin-top: 2px; }
+
+        .settings-btn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.85em;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .settings-btn:hover { background: rgba(255,255,255,0.35); }
+
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            background: #f7f8fc;
+        }
+        .chat-area::-webkit-scrollbar { width: 5px; }
+        .chat-area::-webkit-scrollbar-thumb { background: #d0d5dd; border-radius: 3px; }
+
+        .message {
+            display: flex;
+            gap: 10px;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .message.user { flex-direction: row-reverse; }
+
+        .avatar {
+            width: 34px; height: 34px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1em; flex-shrink: 0;
+        }
+        .message.assistant .avatar { background: #e8e0f0; }
+        .message.user .avatar { background: #dce3fa; }
+
+        .bubble {
+            max-width: 75%;
+            padding: 12px 16px;
+            border-radius: 14px;
+            font-size: 0.92em;
+            line-height: 1.65;
+            word-break: break-word;
+            white-space: pre-wrap;
+        }
+        .message.assistant .bubble {
+            background: #fff;
+            border: 1px solid #e8e8f0;
+            border-radius: 14px 14px 14px 4px;
+        }
+        .message.user .bubble {
+            background: #667eea;
+            color: #fff;
+            border-radius: 14px 14px 4px 14px;
+        }
+
+        .typing-indicator {
+            display: flex; gap: 4px; padding: 4px 0;
+        }
+        .typing-indicator span {
+            width: 7px; height: 7px; background: #999; border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bounce {
+            0%,80%,100% { transform: translateY(0); }
+            40% { transform: translateY(-6px); }
+        }
+
+        .quick-questions {
+            display: flex; flex-wrap: wrap; gap: 6px;
+            padding: 0 18px 10px;
+        }
+        .quick-btn {
+            background: #f0edf6;
+            border: 1px solid #e0d8f0;
+            color: #5b4a9c;
+            padding: 5px 12px;
+            border-radius: 18px;
+            font-size: 0.8em;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .quick-btn:hover { background: #667eea; color: #fff; border-color: #667eea; }
+
+        .input-area {
+            padding: 12px 18px;
+            background: #fff;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+        .input-area textarea {
+            flex: 1;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 0.92em;
+            resize: none;
+            outline: none;
+            font-family: inherit;
+            max-height: 100px;
+            line-height: 1.5;
+            transition: border-color 0.2s;
+        }
+        .input-area textarea:focus { border-color: #667eea; }
+
+        .send-btn {
+            width: 40px; height: 40px; border-radius: 50%;
+            border: none;
+            background: #667eea;
+            color: #fff;
+            font-size: 1.1em;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .send-btn:hover { background: #5a6fd6; transform: scale(1.05); }
+        .send-btn:disabled { background: #ccc; cursor: not-allowed; transform: none; }
+
+        .empty-state {
+            text-align: center; color: #999; margin-top: 50px;
+        }
+        .empty-state .icon { font-size: 3em; margin-bottom: 12px; }
+
+        /* 设置面板 */
+        .settings-overlay {
+            display: none;
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 100;
+            justify-content: center; align-items: center;
+        }
+        .settings-overlay.show { display: flex; }
+
+        .settings-panel {
+            background: #fff;
+            border-radius: 14px;
+            padding: 24px;
+            width: 90%;
+            max-width: 440px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        .settings-panel h3 { margin-bottom: 16px; font-size: 1.1em; }
+        .settings-panel label {
+            display: block;
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 4px;
+            margin-top: 12px;
+        }
+        .settings-panel input, .settings-panel select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 0.9em;
+            outline: none;
+        }
+        .settings-panel input:focus { border-color: #667eea; }
+        .settings-panel .hint {
+            font-size: 0.75em; color: #999; margin-top: 4px;
+        }
+        .settings-panel .btn-row {
+            display: flex; gap: 10px; margin-top: 18px;
+            justify-content: flex-end;
+        }
+        .settings-panel .btn {
+            padding: 8px 20px;
+            border-radius: 8px;
+            border: none;
+            font-size: 0.9em;
+            cursor: pointer;
+        }
+        .btn-primary { background: #667eea; color: #fff; }
+        .btn-secondary { background: #eee; color: #333; }
+
+        .mode-badge {
+            font-size: 0.7em;
+            background: rgba(255,255,255,0.25);
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-left">
+                <h1>现代教育技术 · AI教学助手<span class="mode-badge" id="modeBadge">离线模式</span></h1>
+                <p>随时为你解答课程相关问题</p>
+            </div>
+            <button class="settings-btn" onclick="toggleSettings()">⚙ 设置</button>
+        </div>
+
+        <div class="chat-area" id="chatArea">
+            <div class="empty-state" id="emptyState">
+                <div class="icon">📚</div>
+                <p>你好！我是《现代教育技术》课程的AI教学助手</p>
+                <p>你可以问我任何课程相关的问题</p>
+                <p style="font-size:0.8em;margin-top:8px;color:#bbb">当前为离线模式，使用内置知识库回答</p>
+            </div>
+        </div>
+
+        <div class="quick-questions">
+            <button class="quick-btn" onclick="askQuick('什么是现代教育技术？')">什么是现代教育技术？</button>
+            <button class="quick-btn" onclick="askQuick('ADDIE模型是什么？')">ADDIE模型是什么？</button>
+            <button class="quick-btn" onclick="askQuick('什么是翻转课堂？')">什么是翻转课堂？</button>
+            <button class="quick-btn" onclick="askQuick('TPACK框架是什么？')">TPACK框架是什么？</button>
+            <button class="quick-btn" onclick="askQuick('MOOC有哪些平台？')">MOOC有哪些平台？</button>
+            <button class="quick-btn" onclick="askQuick('什么是混合式学习？')">什么是混合式学习？</button>
+        </div>
+
+        <div class="input-area">
+            <textarea id="userInput" rows="1" placeholder="输入你的问题…" onkeydown="handleKeyDown(event)"></textarea>
+            <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- 设置面板 -->
+    <div class="settings-overlay" id="settingsOverlay" onclick="if(event.target===this)toggleSettings()">
+        <div class="settings-panel">
+            <h3>⚙ API 设置</h3>
+            <p style="font-size:0.82em;color:#888;margin-bottom:8px">配置后可接入AI大模型，不配置则使用内置知识库</p>
+
+            <label>API 地址</label>
+            <input type="text" id="apiBase" placeholder="https://api.openai.com/v1">
+            <p class="hint">支持 OpenAI / 通义千问 / 智谱 / DeepSeek 等兼容接口</p>
+
+            <label>API 密钥</label>
+            <input type="password" id="apiKey" placeholder="sk-...">
+
+            <label>模型名称</label>
+            <input type="text" id="apiModel" placeholder="gpt-3.5-turbo">
+
+            <div class="btn-row">
+                <button class="btn btn-secondary" onclick="clearSettings()">清除配置</button>
+                <button class="btn btn-primary" onclick="saveSettings()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============ 内置知识库 ============
+        const KNOWLEDGE_BASE = {
+            "现代教育技术": "现代教育技术（Modern Educational Technology）是指运用现代教育理论和现代信息技术，通过对教学过程和教学资源的设计、开发、利用、评价和管理，以实现教学最优化的理论和实践。\n\n核心特征：\n1. 以现代教育理论（如建构主义、联通主义）为指导\n2. 以信息技术（多媒体、网络、AI）为手段\n3. 以教学过程和资源为研究对象\n4. 以优化教学效果为最终目标",
+
+            "ADDIE": "ADDIE模型是教学设计领域的经典框架，包含五个阶段：\n\n1. Analysis（分析）- 分析学习者需求、学习目标、学习环境\n2. Design（设计）- 设计教学策略、教学内容、评估方式\n3. Development（开发）- 制作教学材料、课件、学习资源\n4. Implementation（实施）- 将教学设计付诸实践，开展教学活动\n5. Evaluation（评价）- 形成性评价和总结性评价，持续改进\n\nADDIE模型强调系统化和迭代优化，是教学设计的基础方法论。",
+
+            "翻转课堂": `翻转课堂（Flipped Classroom）是一种将传统“课上讲授+课后作业”模式颠倒过来的教学模式。\n\n基本做法：\n- 课前：学生通过视频、课件等资源自主学习新知识\n- 课上：进行讨论、练习、项目协作等深度学习活动\n- 课后：反思总结，拓展延伸\n\n优势：\n1. 学生可以根据自己的节奏学习\n2. 课堂时间用于更有价值的互动和辅导\n3. 促进学生主动学习和批判性思维\n4. 教师角色从“讲授者”转变为“引导者”`,
+
+            "TPACK": "TPACK（Technological Pedagogical Content Knowledge）即整合技术的学科教学知识框架，由Koehler和Mishra提出。\n\nTPACK包含三个核心知识要素：\n1. CK（Content Knowledge）- 学科内容知识\n2. PK（Pedagogical Knowledge）- 教学法知识\n3. TK（Technological Knowledge）- 技术知识\n\n三者交叉融合形成：\n- PCK：学科教学知识（教什么+怎么教）\n- TCK：整合技术的学科知识（用技术呈现内容）\n- TPK：整合技术的教学知识（用技术支持教学）\n- TPACK：三者融合，是教师信息化教学能力的核心框架",
+
+            "MOOC": "MOOC（Massive Open Online Course，大规模开放在线课程）是一种通过网络免费或低成本向大量学习者提供课程的教育模式。\n\n主要平台：\n- 国际：Coursera、edX、Udacity、FutureLearn\n- 国内：中国大学MOOC（爱课程）、学堂在线、智慧树、超星尔雅\n\n特点：\n1. 大规模（Massive）- 可容纳数万甚至数十万学习者\n2. 开放（Open）- 任何人都可以免费或低成本参与\n3. 在线（Online）- 通过网络进行学习和互动\n4. 课程（Course）- 有完整的教学设计和评价体系",
+
+            "混合式学习": "混合式学习（Blended Learning）是将线上数字化学习与线下面对面教学相结合的教学模式。\n\n常见模式：\n1. 翻转课堂模式 - 线上学习知识+线下深化应用\n2. 弹性模式 - 以线上学习为主，线下提供个别辅导\n3. 增强虚拟模式 - 以线下为主，线上资源作为补充\n\n优势：\n- 兼顾线上学习的灵活性和线下学习的互动性\n- 满足不同学生的学习风格和节奏\n- 提高教学效率和资源利用率",
+
+            "建构主义": "建构主义（Constructivism）是现代教育技术的重要理论基础。\n\n核心观点：\n1. 知识不是被动接收的，而是学习者主动建构的\n2. 学习是学习者基于已有经验与新信息的互动过程\n3. 学习发生在特定的社会文化情境中\n4. 协作和交流促进知识的建构\n\n对教育技术的启示：\n- 设计情境化的学习环境\n- 支持学习者的自主探索\n- 促进协作学习和知识共享\n- 技术是学习的工具而非目的",
+
+            "教学设计": "教学设计（Instructional Design）是运用系统方法分析教学问题、设计解决方案、评价教学效果的过程。\n\n基本要素：\n1. 教学目标 - 学生学完能做什么（行为目标）\n2. 教学内容 - 教什么、以什么顺序教\n3. 教学策略 - 怎么教、用什么方法\n4. 教学媒体 - 用什么工具和技术\n5. 教学评价 - 如何判断目标是否达成\n\n常用模型：ADDIE模型、迪克-凯瑞模型、ASSURE模型",
+
+            "学习分析": "学习分析（Learning Analytics）是通过测量、收集、分析和报告学习者及其学习环境的数据，以理解和优化学习过程的技术。\n\n应用场景：\n1. 学业预警 - 识别有学习困难的学生\n2. 个性化推荐 - 根据学习数据推荐适合的资源\n3. 教学改进 - 分析教学效果，优化教学策略\n4. 自适应学习 - 根据学生水平动态调整学习路径\n\n关键技术：数据挖掘、机器学习、可视化分析",
+
+            "微课": "微课（Micro-lecture）是以微型教学视频为主要载体，针对某个知识点或教学环节设计开发的情景化在线视频课程。\n\n特点：\n1. 时间短 - 通常5-10分钟\n2. 内容精 - 聚焦一个知识点\n3. 形式活 - 视频、动画、录屏等多种形式\n4. 易传播 - 适合移动学习和碎片化学习\n\n制作流程：选题→教学设计→脚本编写→录制/制作→后期编辑→发布应用"
+        };
+
+        // 通用回复模板
+        const GENERAL_REPLY = `这个问题涉及现代教育技术的相关知识。建议你从以下几个角度来思考：\n\n1. 查阅教材中相关章节的内容\n2. 思考信息技术在教学中的作用\n3. 结合实际教学案例来理解\n\n你可以尝试换个更具体的方式提问，比如问我：\n- “什么是…？”（概念解释）\n- “…有哪些特点？”（特征分析）\n- “…如何应用到教学中？”（实践应用）`;
+
+        // ============ 安全读取 localStorage ============
+        function safeGet(key, fallback) {
+            try { return localStorage.getItem(key) || fallback; }
+            catch (e) { return fallback; }
+        }
+
+        function safeSet(key, value) {
+            try { localStorage.setItem(key, value); }
+            catch (e) { /* 静默失败 */ }
+        }
+
+        function safeRemove(key) {
+            try { localStorage.removeItem(key); }
+            catch (e) { /* 静默失败 */ }
+        }
+
+        // ============ 配置 ============
+        let settings = {
+            apiBase: safeGet("ai_api_base", ""),
+            apiKey: safeGet("ai_api_key", ""),
+            model: safeGet("ai_model", "gpt-3.5-turbo")
+        };
+
+        let chatHistory = [];
+        let isProcessing = false;
+
+        // ============ 初始化 ============
+        function init() {
+            document.getElementById("apiBase").value = settings.apiBase;
+            document.getElementById("apiKey").value = settings.apiKey;
+            document.getElementById("apiModel").value = settings.model;
+            updateModeBadge();
+        }
+
+        function updateModeBadge() {
+            const badge = document.getElementById("modeBadge");
+            if (settings.apiKey && settings.apiBase) {
+                badge.textContent = "AI在线";
+                badge.style.background = "rgba(100,255,100,0.3)";
+            } else {
+                badge.textContent = "离线模式";
+                badge.style.background = "rgba(255,255,255,0.25)";
+            }
+        }
+
+        // ============ 知识库匹配 ============
+        function searchKnowledge(query) {
+            let bestMatch = null;
+            let bestScore = 0;
+
+            for (const [keyword, answer] of Object.entries(KNOWLEDGE_BASE)) {
+                const score = similarity(query, keyword);
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMatch = answer;
+                }
+            }
+
+            // 也检查部分匹配
+            for (const [keyword, answer] of Object.entries(KNOWLEDGE_BASE)) {
+                if (keyword.includes(query) || query.includes(keyword)) {
+                    bestMatch = answer;
+                    break;
+                }
+            }
+
+            return bestMatch;
+        }
+
+        function similarity(a, b) {
+            const setA = new Set(a.toLowerCase().split(""));
+            const setB = new Set(b.toLowerCase().split(""));
+            let intersection = 0;
+            for (const c of setA) {
+                if (setB.has(c)) intersection++;
+            }
+            const union = new Set([...setA, ...setB]).size;
+            return union === 0 ? 0 : intersection / union;
+        }
+
+        // ============ AI API 调用 ============
+        async function callAI(message) {
+            const resp = await fetch(`${settings.apiBase}/chat/completions`, {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${settings.apiKey}`,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    model: settings.model,
+                    messages: [
+                        {
+                            role: "system",
+                            content: "你是《现代教育技术》课程的AI教学助手。请用中文回答，条理清晰，通俗易懂，适当举例。如果不确定答案，请诚实告知并引导学生查阅教材或向老师请教。"
+                        },
+                        ...chatHistory.slice(-6),
+                        { role: "user", content: message }
+                    ],
+                    stream: true,
+                    temperature: 0.7,
+                    max_tokens: 800,
+                }),
+                signal: AbortSignal.timeout(30000),
+            });
+
+            if (!resp.ok) {
+                const errText = await resp.text().catch(() => "");
+                throw new Error(`API返回错误 (${resp.status}): ${errText}`);
+            }
+
+            return resp;
+        }
+
+        // ============ 消息处理 ============
+        function handleKeyDown(e) {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function autoResize() {
+            const el = document.getElementById("userInput");
+            el.style.height = "auto";
+            el.style.height = Math.min(el.scrollHeight, 100) + "px";
+        }
+
+        function askQuick(question) {
+            document.getElementById("userInput").value = question;
+            sendMessage();
+        }
+
+        function addMessage(role, content) {
+            const emptyState = document.getElementById("emptyState");
+            if (emptyState) emptyState.style.display = "none";
+
+            const div = document.createElement("div");
+            div.className = `message ${role}`;
+            div.innerHTML = `
+                <div class="avatar">${role === "user" ? "👤" : "🤖"}</div>
+                <div class="bubble">${escapeHtml(content)}</div>
+            `;
+            document.getElementById("chatArea").appendChild(div);
+            document.getElementById("chatArea").scrollTop = document.getElementById("chatArea").scrollHeight;
+            return div;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement("div");
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        async function sendMessage() {
+            if (isProcessing) return;
+            const input = document.getElementById("userInput");
+            const message = input.value.trim();
+            if (!message) return;
+
+            isProcessing = true;
+            document.getElementById("sendBtn").disabled = true;
+            input.value = "";
+            input.style.height = "auto";
+
+            addMessage("user", message);
+
+            const assistantMsg = addMessage("assistant", "");
+            const bubble = assistantMsg.querySelector(".bubble");
+
+            // 打字指示器
+            const indicator = document.createElement("div");
+            indicator.className = "typing-indicator";
+            indicator.innerHTML = "<span></span><span></span><span></span>";
+            bubble.appendChild(indicator);
+
+            try {
+                if (settings.apiKey && settings.apiBase) {
+                    // AI 模式
+                    await streamAIResponse(message, bubble, indicator);
+                } else {
+                    // 离线模式
+                    await simulateResponse(message, bubble, indicator);
+                }
+            } catch (err) {
+                if (bubble.contains(indicator)) bubble.removeChild(indicator);
+                bubble.textContent = `出错了：${err.message}\n\n如果是API配置问题，请检查设置中的API地址和密钥是否正确。你可以在设置中清除配置回到离线模式。`;
+            }
+
+            // 控制历史长度
+            if (chatHistory.length > 16) chatHistory = chatHistory.slice(-16);
+
+            isProcessing = false;
+            document.getElementById("sendBtn").disabled = false;
+            input.focus();
+        }
+
+        async function streamAIResponse(message, bubble, indicator) {
+            const resp = await callAI(message);
+            bubble.removeChild(indicator);
+
+            const reader = resp.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = "";
+            let fullContent = "";
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split("\n");
+                buffer = lines.pop() || "";
+                for (const line of lines) {
+                    if (line.startsWith("data: ")) {
+                        const data = line.slice(6);
+                        if (data === "[DONE]") break;
+                        try {
+                            const parsed = JSON.parse(data);
+                            const delta = parsed.choices?.[0]?.delta;
+                            if (delta?.content) {
+                                fullContent += delta.content;
+                                bubble.textContent = fullContent;
+                                document.getElementById("chatArea").scrollTop = document.getElementById("chatArea").scrollHeight;
+                            }
+                        } catch (e) { /* skip */ }
+                    }
+                }
+            }
+
+            if (fullContent) {
+                chatHistory.push({ role: "user", content: message });
+                chatHistory.push({ role: "assistant", content: fullContent });
+            }
+        }
+
+        async function simulateResponse(message, bubble, indicator) {
+            // 模拟延迟，让体验更自然
+            await new Promise(r => setTimeout(r, 600 + Math.random() * 400));
+            bubble.removeChild(indicator);
+
+            const answer = searchKnowledge(message);
+            const content = answer || GENERAL_REPLY;
+
+            // 打字机效果
+            let displayed = "";
+            for (let i = 0; i < content.length; i++) {
+                displayed += content[i];
+                bubble.textContent = displayed;
+                document.getElementById("chatArea").scrollTop = document.getElementById("chatArea").scrollHeight;
+                await new Promise(r => setTimeout(r, 15 + Math.random() * 20));
+            }
+
+            chatHistory.push({ role: "user", content: message });
+            chatHistory.push({ role: "assistant", content });
+        }
+
+        // ============ 设置面板 ============
+        function toggleSettings() {
+            document.getElementById("settingsOverlay").classList.toggle("show");
+        }
+
+        function saveSettings() {
+            settings.apiBase = document.getElementById("apiBase").value.trim();
+            settings.apiKey = document.getElementById("apiKey").value.trim();
+            settings.model = document.getElementById("apiModel").value.trim() || "gpt-3.5-turbo";
+
+            safeSet("ai_api_base", settings.apiBase);
+            safeSet("ai_api_key", settings.apiKey);
+            safeSet("ai_model", settings.model);
+
+            updateModeBadge();
+            toggleSettings();
+
+            if (settings.apiKey && settings.apiBase) {
+                addMessage("assistant", "AI在线模式已启用！现在我可以调用大模型来回答你的问题了。配置已保存到浏览器本地存储。");
+            } else {
+                addMessage("assistant", "已切换回离线模式，使用内置知识库回答问题。");
+            }
+        }
+
+        function clearSettings() {
+            document.getElementById("apiBase").value = "";
+            document.getElementById("apiKey").value = "";
+            document.getElementById("apiModel").value = "gpt-3.5-turbo";
+            safeRemove("ai_api_base");
+            safeRemove("ai_api_key");
+            safeRemove("ai_model");
+            settings.apiBase = "";
+            settings.apiKey = "";
+            settings.model = "gpt-3.5-turbo";
+            updateModeBadge();
+            toggleSettings();
+            addMessage("assistant", "API配置已清除，当前为离线模式。");
+        }
+
+        // ============ 启动 ============
+        try {
+            document.getElementById("userInput").addEventListener("input", autoResize);
+            init();
+        } catch (e) {
+            console.error("初始化失败:", e);
+        }
+    </script>
+</body>
+</html>
